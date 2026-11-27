@@ -51,7 +51,7 @@ canvas{width:100%;height:56px;display:block;margin-top:8px}
 button,.btn{font:500 14px var(--sans);color:var(--text);background:var(--panel);border:1px solid var(--line);
   border-radius:12px;padding:11px 14px;cursor:pointer;text-decoration:none;display:inline-flex;align-items:center;justify-content:center;gap:6px}
 button:focus-visible,.btn:focus-visible,input:focus-visible,textarea:focus-visible,.tapzone:focus-visible{outline:2px solid var(--neon);outline-offset:2px}
-button.primary{background:var(--neon);color:#12041f;border-color:var(--neon);font-weight:600;box-shadow:var(--glow)}
+button.primary,a.btn.primary{background:var(--neon);color:#12041f;border-color:var(--neon);font-weight:600;box-shadow:var(--glow)}
 button:disabled{opacity:.4;cursor:default;box-shadow:none}
 .grow{flex:1}
 .seg{display:flex;border:1px solid var(--line);border-radius:12px;overflow:hidden}
@@ -132,10 +132,11 @@ nav button[aria-selected="true"]{color:var(--neon);border-color:var(--line);back
   <section id="view-crate" hidden>
     <h2>Crate</h2>
     <div class="row" style="margin-top:0;margin-bottom:10px">
-      <button id="runShazam" class="primary grow" type="button">Shazam starten</button>
+      <a id="runShazam" class="btn primary grow" href="shortcuts://run-shortcut?name=Track%20merken">Shazam starten</a>
       <button id="fromClip" class="grow" type="button">Aus Zwischenablage</button>
     </div>
     <textarea class="paste" id="paste" rows="1" placeholder="… oder hier einfügen (lange tippen → Einsetzen)"></textarea>
+    <p class="small" id="shzHelp" hidden>Der Kurzbefehl „Track merken“ wurde nicht gestartet. Lege ihn wie unten beschrieben an, der Name muss genau stimmen. Alternativ: Shazam im Kontrollzentrum oder in der Shazam-App nutzen, beim Ergebnis auf Teilen → Kopieren tippen und hier „Aus Zwischenablage“ wählen.</p>
     <form class="manual" id="manual" autocomplete="off">
       <input id="fTitle" placeholder="Titel" required>
       <input id="fArtist" placeholder="Artist">
@@ -430,7 +431,7 @@ nav button[aria-selected="true"]{color:var(--neon);border-color:var(--line);back
     toast("„" + t.title + "“ gespeichert");
   }
   function parse(text){
-    let s = String(text).replace(/https?:\/\/\S+/g,"").replace(/\s+/g," ").trim();
+    let s = String(text).replace(/https?:\/\/\S+/g,"").replace(/\s+/g," ").trim().replace(/^(Ich habe|I used Shazam to discover)\s+/i,"").replace(/\s+(mit|with|on|auf)\s+Shazam.*$/i,"").replace(/\s+(gefunden|entdeckt)\.?$/i,"").trim();
     if (!s) return null;
     let m = s.match(/^(.*?)\s+[–—-]\s+(.*)$/) || s.match(/^(.*?)\s+(?:von|by)\s+(.*)$/i);
     let title = (m ? m[1] : s).replace(/^["„“]|["“”]$/g,"").trim();
@@ -443,7 +444,7 @@ nav button[aria-selected="true"]{color:var(--neon);border-color:var(--line);back
     addTrack({title:p.title, artist:p.artist, bpm:null, source:"shazam"});
   }
 
-  $("runShazam").onclick = () => { location.href = "shortcuts://run-shortcut?name=" + encodeURIComponent("Track merken"); };
+  $("runShazam").addEventListener("click", () => { $("shzHelp").hidden = true; setTimeout(() => { if (!document.hidden){ $("shzHelp").hidden = false; document.querySelector("#view-crate details").open = true; } }, 2500); });
   $("fromClip").onclick = async () => {
     try{
       const text = await navigator.clipboard.readText();
